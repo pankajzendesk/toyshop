@@ -1,0 +1,30 @@
+{
+  "name": "@toy-shop/database",
+  "version": "1.0.0",
+  "description": "",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "generate": "prisma generate",
+    "push": "prisma db push",
+    "seed": "tsx prisma/seed.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.2.0",
+    "@prisma/adapter-pg": "^7.2.0",
+    "pg": "^8.16.3",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "prisma": "^7.2.0",
+    "tsx": "^4.21.0",
+    "@types/pg": "^8.11.0",
+    "typescript": "^5"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
