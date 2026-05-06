@@ -59,7 +59,7 @@ export default function CheckoutIntro() {
   const [isHydrated, setIsHydrated] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
-  const [storeSettings, setStoreSettings] = useState({ taxEnabled: false, taxPercentage: 0, taxName: 'Tax' });
+  const [storeSettings, setStoreSettings] = useState({ taxEnabled: false, taxPercentage: 0, taxName: 'GST' });
   
   // Data State
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
@@ -105,34 +105,58 @@ export default function CheckoutIntro() {
 
     const delivery = deliveryMethods.find((m) => m.id === selectedDeliveryMethod);
     let shipCost = delivery?.cost || 0;
-    if (appliedCoupon?.code === 'FREESHIP' || sub > 500) {
+    console.log('🚚 Delivery:', { selectedDeliveryMethod, deliveryFound: !!delivery, deliveryCost: delivery?.cost, shipCost, subtotal: sub });
+    
+    // Only apply free shipping if FREESHIP coupon is used
+    if (appliedCoupon?.code === 'FREESHIP') {
       shipCost = 0;
+      console.log('🎁 Free shipping coupon applied');
     }
+    // Removed: auto free shipping for subtotal > 500 (users should pay for premium shipping)
     
     // Calculate tax based on store settings
     const taxableAmount = Math.max(0, sub - disc);
     const taxCost = storeSettings.taxEnabled 
       ? (taxableAmount * storeSettings.taxPercentage / 100) 
-      : (taxableAmount * 0.18);
+      : 0;
+    
+    const finalTotal = sub - disc + shipCost + taxCost;
+    console.log('📊 Calculation:', { sub, disc, shipCost, taxCost, finalTotal, selectedDeliveryMethod });
 
     return {
       subtotal: sub,
       discount: disc,
       shipping: shipCost,
       tax: taxCost,
-      total: taxableAmount + shipCost + taxCost
+      total: finalTotal
     };
   }, [cartItems, selectedDeliveryMethod, storeSettings, appliedCoupon]);
 
   // --- Effects ---
 
   useEffect(() => {
-    setIsHydrated(true);
+    // Refresh store settings every 5 seconds to catch admin changes
+    const refreshSettings = async () => {
+      try {
+        const settings = await getStoreSettings();
+        console.log('🔄 Settings refreshed:', { taxEnabled: settings.taxEnabled, taxPercentage: settings.taxPercentage, taxName: settings.taxName });
+        setStoreSettings(settings);
+      } catch (err) {
+        console.error('Failed to refresh settings:', err);
+      }
+    };
+
+    // Fetch immediately on mount
+    refreshSettings();
+
+    // Then refresh every 5 seconds
+    const interval = setInterval(refreshSettings, 5000);
     
-    // 0. Fetch Store Settings
-    getStoreSettings().then(settings => {
-      setStoreSettings(settings);
-    });
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    setIsHydrated(true);
 
     // 1. Fetch Payment Methods
     getPaymentMethods().then((methods: any) => {

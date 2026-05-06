@@ -167,9 +167,8 @@ const ShoppingCartInteractive = () => {
   };
 
   const calculateTax = () => {
-    const subtotal = calculateSubtotal();
-    const discount = calculateDiscount();
-    return (subtotal - discount) * 0.18; // 18% GST estimate
+    // Default to 0 GST. Settings are fetched from admin panel during checkout
+    return 0;
   };
 
   const calculateShipping = () => {

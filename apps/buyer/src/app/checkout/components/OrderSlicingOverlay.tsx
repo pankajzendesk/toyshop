@@ -10,101 +10,106 @@ interface OrderSlicingOverlayProps {
 }
 
 export default function OrderSlicingOverlay({ isVisible, totalItems, onComplete }: Readonly<OrderSlicingOverlayProps>) {
-  const [sliceCount, setSliceCount] = useState(0);
-  const [status, setStatus] = useState('initializing'); // initializing, slicing, complete
-
-  // Calculate slices: if many items, slice them into groups of up to 5, max 10 slices
-  const numSlices = Math.min(Math.max(3, Math.ceil(totalItems / 2)), 10);
+  const [stage, setStage] = useState(0); // 0: Get, 1: Set, 2: Go, 3: complete
 
   useEffect(() => {
     if (isVisible) {
-      const timer = setTimeout(() => {
-        setStatus('slicing');
-      }, 500);
-      return () => clearTimeout(timer);
-    }
-  }, [isVisible]);
-
-  useEffect(() => {
-    if (status === 'slicing' && sliceCount < numSlices) {
-      const nextSlice = setTimeout(() => {
-        setSliceCount(prev => prev + 1);
-      }, 300);
-      return () => clearTimeout(nextSlice);
-    } else if (status === 'slicing' && sliceCount === numSlices) {
-      const finalTimer = setTimeout(() => {
-        setStatus('complete');
+      let timer1 = setTimeout(() => setStage(1), 800); // Get
+      let timer2 = setTimeout(() => setStage(2), 1600); // Set
+      let timer3 = setTimeout(() => setStage(3), 2400); // Go
+      let timer4 = setTimeout(() => {
+        setStage(4);
         onComplete();
-      }, 1000);
-      return () => clearTimeout(finalTimer);
+      }, 3200); // Complete
+      
+      return () => {
+        clearTimeout(timer1);
+        clearTimeout(timer2);
+        clearTimeout(timer3);
+        clearTimeout(timer4);
+      };
     }
-  }, [status, sliceCount, numSlices, onComplete]);
+  }, [isVisible, onComplete]);
 
   if (!isVisible) return null;
+
+  const stages = ['Get', 'Set', 'Go'];
+  const colors = ['text-blue-500', 'text-orange-500', 'text-green-500'];
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-background/90 backdrop-blur-xl">
       <div className="w-full max-w-2xl px-6">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-heading font-bold text-foreground mb-2">
-            {status === 'complete' ? 'Order Sliced & Ready!' : 'Slicing Your Order...'}
-          </h2>
-          <p className="text-muted-foreground">
-            Breaking down your {totalItems} items into optimized delivery batches
-          </p>
-        </div>
-
-        {/* The Slicing Visualization */}
-        <div className="relative h-64 flex items-center justify-center gap-4">
-          {/* Original Order Block (disappears as it slices) */}
-          {status === 'initializing' && (
-            <div className="w-48 h-48 bg-primary rounded-2xl shadow-warm-xl flex items-center justify-center text-white text-5xl animate-pulse">
-               <Icon name="ShoppingBagIcon" size={64} />
+        {stage < 4 ? (
+          <>
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-heading font-bold text-foreground mb-2">
+                Order Processing...
+              </h2>
+              <p className="text-muted-foreground">
+                Preparing your {totalItems} items for delivery
+              </p>
             </div>
-          )}
 
-          {/* Slices appearing */}
-          <div className="flex flex-wrap justify-center gap-3">
-            {Array.from({ length: numSlices }).map((_, i) => (
-              <div
-                key={`slice-batch-${i + 1}`}
-                className={`
-                  w-16 h-24 rounded-lg border-2 flex flex-col items-center justify-center transition-all duration-500
-                  ${i < sliceCount 
-                    ? 'scale-100 opacity-100 bg-success/10 border-success text-success' 
-                    : 'scale-75 opacity-0 bg-muted border-border text-muted-foreground'}
-                `}
-                style={{
-                  transitionDelay: `${i * 100}ms`
-                }}
-              >
-                <div className="text-xs font-bold mb-1">SLICE #{i + 1}</div>
-                {i < sliceCount ? (
-                  <Icon name="CheckCircleIcon" size={24} className="animate-bounce-subtle" />
-                ) : (
-                  <Icon name="ClockIcon" size={20} />
-                )}
+            {/* Get Set Go Animation */}
+            <div className="relative h-64 flex items-center justify-center gap-8">
+              {stages.map((text, index) => (
+                <div
+                  key={text}
+                  className={`text-center transition-all duration-500 ${
+                    index === stage
+                      ? `scale-100 opacity-100 ${colors[index]}`
+                      : index < stage
+                      ? 'scale-75 opacity-50 text-muted-foreground'
+                      : 'scale-50 opacity-0'
+                  }`}
+                >
+                  <div className={`text-7xl font-heading font-bold mb-4 ${index === stage ? colors[index] : ''}`}>
+                    {text}
+                  </div>
+                  {index === stage && (
+                    <Icon name="CheckCircleIcon" size={48} className={`${colors[index]} animate-bounce`} />
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Progress Indicator */}
+            <div className="mt-12 flex justify-center gap-2">
+              {stages.map((_, index) => (
+                <div
+                  key={`progress-${index}`}
+                  className={`h-3 rounded-full transition-all duration-500 ${
+                    index <= stage ? 'w-8 bg-primary' : 'w-3 bg-muted'
+                  }`}
+                />
+              ))}
+            </div>
+
+            <div className="mt-6 text-center">
+              <span className="text-sm font-medium text-muted-foreground">
+                {stages[stage]} • Processing your order
+              </span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-heading font-bold text-foreground mb-2">
+                ✓ Order Confirmed!
+              </h2>
+              <p className="text-muted-foreground">
+                Your order is ready for dispatch
+              </p>
+            </div>
+
+            {/* Success Animation */}
+            <div className="flex justify-center">
+              <div className="w-32 h-32 rounded-full bg-success/10 border-4 border-success flex items-center justify-center animate-bounce">
+                <Icon name="CheckCircleIcon" size={64} className="text-success" />
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Progress bar */}
-        <div className="mt-12 bg-muted h-3 rounded-full overflow-hidden shadow-inner">
-          <div 
-            className="h-full bg-primary transition-all duration-500 ease-out"
-            style={{ width: `${(sliceCount / numSlices) * 100}%` }}
-          />
-        </div>
-
-        <div className="mt-6 flex justify-between items-center px-2">
-          <span className="text-sm font-medium text-muted-foreground">
-            Processing {sliceCount} of {numSlices} batches
-          </span>
-          <span className="text-sm font-bold text-primary animate-pulse">
-            {Math.round((sliceCount / numSlices) * 100)}% Complete
-          </span>
-        </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Background Decor */}

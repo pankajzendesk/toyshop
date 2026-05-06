@@ -31,6 +31,38 @@ const OrderHistory = ({ orders: initialOrders }: OrderHistoryProps) => {
   const [sortBy, setSortBy] = useState<'date' | 'total'>('date');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
+  const canCancelOrder = (status: string) => {
+    const s = status.toLowerCase();
+    // Can only cancel if order is pending, processing, or packed (before delivery)
+    return ['pending', 'processing', 'packed'].includes(s);
+  };
+
+  const handleCancelOrder = async (orderId: string) => {
+    if (!window.confirm('Are you sure you want to cancel this order? This action cannot be undone.')) {
+      return;
+    }
+    
+    try {
+      // Call cancel order action
+      const response = await fetch('/api/orders/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId })
+      });
+      
+      if (response.ok) {
+        // Update order status locally
+        setOrders(orders.map(o => o.id === orderId ? { ...o, status: 'cancelled' } : o));
+        alert('Order cancelled successfully');
+      } else {
+        alert('Failed to cancel order. Please try again.');
+      }
+    } catch (error) {
+      console.error('Cancel order error:', error);
+      alert('Error cancelling order. Please try again.');
+    }
+  };
+
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -197,13 +229,24 @@ const OrderHistory = ({ orders: initialOrders }: OrderHistoryProps) => {
                     {formatPrice(order.total)}
                   </p>
                 </div>
-                <button 
-                  onClick={() => setSelectedOrder(order)}
-                  className="flex items-center gap-2 rounded-lg bg-muted px-4 py-2 font-medium text-foreground transition-smooth hover:bg-muted/80"
-                >
-                  <span>View Details</span>
-                  <Icon name="ArrowRightIcon" size={16} />
-                </button>
+                <div className="flex gap-2">
+                  {canCancelOrder(order.status) && (
+                    <button 
+                      onClick={() => handleCancelOrder(order.id)}
+                      className="flex items-center gap-2 rounded-lg bg-red-100 px-4 py-2 font-medium text-red-600 transition-smooth hover:bg-red-200"
+                    >
+                      <Icon name="XMarkIcon" size={16} />
+                      <span>Cancel</span>
+                    </button>
+                  )}
+                  <button 
+                    onClick={() => setSelectedOrder(order)}
+                    className="flex items-center gap-2 rounded-lg bg-muted px-4 py-2 font-medium text-foreground transition-smooth hover:bg-muted/80"
+                  >
+                    <span>View Details</span>
+                    <Icon name="ArrowRightIcon" size={16} />
+                  </button>
+                </div>
               </div>
             </div>
           ))}

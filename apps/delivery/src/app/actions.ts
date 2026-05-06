@@ -1255,19 +1255,35 @@ export async function registerUser(data: {
   return result;
 }
 
-export async function loginUser(identifier: string) {
+export async function loginUser(identifier: string, password: string) {
   const cleanIdentifier = identifier.trim();
   
-  // Try email first (case-insensitive), then phone
+  // Try email first (case-insensitive), then phone, then name
   const user = await prisma.user.findFirst({
     where: {
       OR: [
         { email: { equals: cleanIdentifier, mode: 'insensitive' } },
-        { phone: cleanIdentifier }
+        { phone: cleanIdentifier },
+        { name: { equals: cleanIdentifier, mode: 'insensitive' } }
       ]
     },
   });
 
+  if (!user) {
+    throw new Error('User not found');
+  }
+
+  // Verify password
+  if (user.password !== password) {
+    throw new Error('Invalid password');
+  }
+
+  // Verify role - must be delivery_champion
+  if (user.role !== 'delivery_champion') {
+    throw new Error('Access denied - user does not have delivery champion role');
+  }
+
+  console.log(`✅ User authenticated: ${user.email} with role ${user.role}`);
   return user;
 }
 

@@ -42,11 +42,13 @@ export default function AdminSettingsPage() {
 
   const handleSave = async () => {
     setSaving(true);
+    console.log('💾 Saving settings to database:', settings);
     try {
-      await updateStoreSettings(settings);
+      const result = await updateStoreSettings(settings);
+      console.log('✅ Settings saved successfully:', result);
       showNotify('Settings updated successfully', 'success');
     } catch (error) {
-      console.error('Failed to update settings:', error);
+      console.error('❌ Failed to update settings:', error);
       showNotify('Failed to update settings', 'error');
     } finally {
       setSaving(false);
@@ -110,7 +112,7 @@ export default function AdminSettingsPage() {
                 id="tax-enabled"
                 onClick={() => setSettings({ ...settings, taxEnabled: !settings.taxEnabled })}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                    settings.taxEnabled ? 'bg-primary' : 'bg-muted-foreground/30'
+                    settings.taxEnabled ? 'bg-primary' : 'bg-gray-300'
                 }`}
               >
                 <span
@@ -129,11 +131,11 @@ export default function AdminSettingsPage() {
                     id="tax-name"
                     type="text"
                     value={settings.taxName}
-                    onChange={(e) => setSettings({ ...settings, taxName: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-background px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    readOnly
+                    className="w-full rounded-xl border border-border bg-muted px-4 py-3 cursor-not-allowed opacity-60"
                     placeholder="e.g. GST, VAT, Service Tax"
                   />
-                  <p className="text-xs text-muted-foreground text-right italic">Display name shown to customers</p>
+                  <p className="text-xs text-muted-foreground text-right italic">Fixed as GST - cannot be changed</p>
                 </div>
                 <div className="space-y-2">
                   <label htmlFor="tax-percentage" className="text-sm font-medium text-foreground">Tax Percentage (%)</label>
@@ -179,7 +181,7 @@ export default function AdminSettingsPage() {
                   id="delivery-photo"
                   onClick={() => setSettings({ ...settings, requireDeliveryPhoto: !settings.requireDeliveryPhoto })}
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                    settings.requireDeliveryPhoto ? 'bg-indigo-600' : 'bg-muted-foreground/30'
+                    settings.requireDeliveryPhoto ? 'bg-primary' : 'bg-gray-300'
                   }`}
                 >
                   <span

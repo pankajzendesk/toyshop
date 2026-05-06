@@ -7,6 +7,54 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 
+// Login function for shopkeeper authentication
+export async function loginUser(identifier: string, password: string) {
+  try {
+    const cleanIdentifier = identifier.trim();
+    
+    // Try email first (case-insensitive), then phone, then name
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: { equals: cleanIdentifier, mode: 'insensitive' } },
+          { phone: cleanIdentifier },
+          { name: { equals: cleanIdentifier, mode: 'insensitive' } }
+        ]
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        gender: true,
+        avatar: true,
+        role: true,
+        password: true
+      }
+    });
+
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    // Verify password
+    if (user.password !== password) {
+      throw new Error('Invalid password');
+    }
+
+    if (user.role !== 'shopkeeper') {
+      throw new Error('Access denied - user does not have shopkeeper role');
+    }
+
+    console.log(`✅ User authenticated: ${user.email} with role ${user.role}`);
+    const { password: _, ...userWithoutPassword } = user;
+    return userWithoutPassword;
+  } catch (error) {
+    console.error('❌ Login error:', error);
+    throw new Error(error instanceof Error ? error.message : 'Invalid credentials');
+  }
+}
+
 export async function getProductStock(productId: string) {
   const product = await prisma.product.findUnique({
     where: { id: productId },
@@ -1253,22 +1301,6 @@ export async function registerUser(data: {
   });
   safeRevalidate('/admin/customers');
   return result;
-}
-
-export async function loginUser(identifier: string) {
-  const cleanIdentifier = identifier.trim();
-  
-  // Try email first (case-insensitive), then phone
-  const user = await prisma.user.findFirst({
-    where: {
-      OR: [
-        { email: { equals: cleanIdentifier, mode: 'insensitive' } },
-        { phone: cleanIdentifier }
-      ]
-    },
-  });
-
-  return user;
 }
 
 export async function getUserProfile(email: string) {

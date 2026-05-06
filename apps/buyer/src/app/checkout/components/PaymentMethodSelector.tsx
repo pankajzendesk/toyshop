@@ -33,11 +33,17 @@ const PaymentMethodForm = ({
   onPaymentMethodSelect,
   onCardSubmit,
 }: PaymentMethodFormProps) => {
-  const [selectedMethod, setSelectedMethod] = useState<string>('card');
+  // Default to first available payment method, not hardcoded 'card'
+  const defaultMethod = paymentMethods.length > 0 ? paymentMethods[0].id : 'card';
+  const [selectedMethod, setSelectedMethod] = useState<string>(defaultMethod);
   const [selectedCardId, setSelectedCardId] = useState<string>(
     savedCards.find((card) => card.isDefault)?.id || ''
   );
-  const [showNewCardForm, setShowNewCardForm] = useState(savedCards.length === 0);
+  // Only show card form if card method is selected AND available
+  const isCardMethodAvailable = paymentMethods.some((m) => m.id === 'card');
+  const [showNewCardForm, setShowNewCardForm] = useState(
+    isCardMethodAvailable && selectedMethod === 'card' && savedCards.length === 0
+  );
   const [cardData, setCardData] = useState({
     cardNumber: '',
     cardName: '',
@@ -49,6 +55,10 @@ const PaymentMethodForm = ({
 
   const handleMethodSelect = (methodId: string) => {
     setSelectedMethod(methodId);
+    // Hide card form for non-card payment methods (COD, PayPal, Wallet, etc.)
+    if (methodId !== 'card') {
+      setShowNewCardForm(false);
+    }
     onPaymentMethodSelect(methodId);
   };
 

@@ -26,6 +26,7 @@ model User {
   posSales           Order[]       @relation("StaffPOS")
   orders             Order[]
   transactions       Transaction[]
+  wishlist           Wishlist[]    @relation("UserWishlist")
 }
 
 model Address {
@@ -66,6 +67,7 @@ model Product {
   updatedAt     DateTime          @updatedAt
   returnPolicy  String            @default("NONE")
   trendingItems TrendingProduct[]
+  wishlists     Wishlist[]        @relation("ProductWishlist")
 }
 
 model Order {
@@ -260,4 +262,17 @@ model StoreSettings {
   taxName              String   @default("GST")
   requireDeliveryPhoto Boolean  @default(false)
   updatedAt            DateTime @updatedAt
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  
+  user      User     @relation("UserWishlist", fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation("ProductWishlist", fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, productId])
+  @@index([userId])
 }

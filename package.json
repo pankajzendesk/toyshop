@@ -9,11 +9,10 @@
   "scripts": {
     "dev:buyer": "npm run dev -w apps/buyer",
     "dev:admin": "npm run dev -w apps/admin",
-    "dev:warehouse": "npm run dev -w apps/warehouse",
-    "dev:inventory": "npm run dev -w apps/inventory",
     "dev:shopkeeper": "npm run dev -w apps/shopkeeper",
     "dev:delivery": "npm run dev -w apps/delivery",
-    "dev:all": "npm run dev:buyer & npm run dev:admin & npm run dev:warehouse & npm run dev:inventory & npm run dev:shopkeeper & npm run dev:delivery",
+    "dev:shipment": "npm run dev -w apps/shipment",
+    "dev:all": "npm run dev:buyer & npm run dev:admin & npm run dev:shopkeeper & npm run dev:delivery & npm run dev:shipment",
     "db:generate": "npm run generate -w packages/database",
     "db:push": "npm run push -w packages/database",
     "clean": "npx tsx clean-slate.ts"

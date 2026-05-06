@@ -27,12 +27,14 @@ const OrderSummaryPanel = ({
   subtotal,
   shipping,
   tax,
-  taxName = 'Tax',
+  taxName = 'GST',
   discount,
   total,
   promoCode = '',
   onPromoCodeApply,
 }: OrderSummaryPanelProps) => {
+  console.log('💳 OrderSummary props:', { tax, taxName, totalAmount: total });
+  
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -85,10 +87,18 @@ const OrderSummaryPanel = ({
           </span>
         </div>
 
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">{taxName}</span>
-          <span className="font-mono text-sm font-medium text-foreground">{formatPrice(tax)}</span>
-        </div>
+        {tax > 0 && (
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">{taxName}</span>
+            <span className="font-mono text-sm font-medium text-foreground">{formatPrice(tax)}</span>
+          </div>
+        )}
+        {tax === 0 && (
+          <div className="flex items-center justify-between opacity-50">
+            <span className="text-sm text-muted-foreground">{taxName}</span>
+            <span className="font-mono text-sm font-medium text-foreground">₹0</span>
+          </div>
+        )}
 
         {discount > 0 && (
           <div className="flex items-center justify-between">

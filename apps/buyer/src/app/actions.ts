@@ -1657,6 +1657,7 @@ export async function getStoreSettings() {
     }
   });
 
+  console.log('📥 getStoreSettings from DB:', settings);
   return settings;
 }
 
@@ -1667,6 +1668,8 @@ export async function updateStoreSettings(data: {
   requireDeliveryPhoto?: boolean 
 }) {
   trackAction('updateStoreSettings');
+  console.log('💾 updateStoreSettings called with:', data);
+  
   const settings = await prisma.storeSettings.upsert({
     where: { id: 'global' },
     update: {
@@ -1684,6 +1687,7 @@ export async function updateStoreSettings(data: {
     }
   });
 
+  console.log('✅ Settings saved to DB:', settings);
   safeRevalidate('/admin/settings');
   return settings;
 }
@@ -2148,5 +2152,101 @@ export async function createOrUpdateCoupon(data: any) {
     return await prisma.coupon.create({
       data: couponData
     });
+  }
+}
+
+// Wishlist Functions
+export async function getWishlist(userId: string) {
+  try {
+    const wishlistItems = await prisma.wishlist.findMany({
+      where: { userId },
+      include: {
+        product: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    return wishlistItems.map(item => ({
+      id: item.product.id,
+      name: item.product.name,
+      price: item.product.price,
+      originalPrice: item.product.originalPrice,
+      image: item.product.image,
+      imageAlt: item.product.alt,
+      category: item.product.category,
+      inStock: item.product.inStock
+    }));
+  } catch (error) {
+    console.error('Failed to fetch wishlist:', error);
+    return [];
+  }
+}
+
+export async function addToWishlist(userId: string, productId: string) {
+  try {
+    const product = await prisma.product.findUnique({ where: { id: productId } });
+    if (!product) throw new Error('Product not found');
+
+    const existingWish = await prisma.wishlist.findUnique({
+      where: {
+        userId_productId: { userId, productId }
+      }
+    });
+
+    if (existingWish) {
+      return { success: true, message: 'Already in wishlist' };
+    }
+
+    await prisma.wishlist.create({
+      data: { userId, productId }
+    });
+
+    return { success: true, message: 'Added to wishlist' };
+  } catch (error) {
+    console.error('Failed to add to wishlist:', error);
+    return { success: false, message: error instanceof Error ? error.message : 'Failed to add to wishlist' };
+  }
+}
+
+export async function removeFromWishlist(userId: string, productId: string) {
+  try {
+    await prisma.wishlist.delete({
+      where: {
+        userId_productId: { userId, productId }
+      }
+    });
+
+    return { success: true, message: 'Removed from wishlist' };
+  } catch (error) {
+    console.error('Failed to remove from wishlist:', error);
+    return { success: false, message: 'Failed to remove from wishlist' };
+  }
+}
+
+export async function isInWishlist(userId: string, productId: string) {
+  try {
+    const wish = await prisma.wishlist.findUnique({
+      where: {
+        userId_productId: { userId, productId }
+      }
+    });
+
+    return wish ? true : false;
+  } catch (error) {
+    console.error('Failed to check wishlist:', error);
+    return false;
+  }
+}
+
+export async function clearWishlist(userId: string) {
+  try {
+    await prisma.wishlist.deleteMany({
+      where: { userId }
+    });
+
+    return { success: true, message: 'Wishlist cleared' };
+  } catch (error) {
+    console.error('Failed to clear wishlist:', error);
+    return { success: false, message: 'Failed to clear wishlist' };
   }
 }

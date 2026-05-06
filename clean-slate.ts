@@ -1,14 +1,7 @@
-import { PrismaClient } from './src/generated/client';
-import { PrismaPg } from '@prisma/adapter-pg';
-import pg from 'pg';
+import prisma from '@toy-shop/database';
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
-
-const connectionString = `${process.env.DATABASE_URL}`;
-const pool = new pg.Pool({ connectionString });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
 
 async function clearDatabase() {
   console.log('🗑️ Deleting all orders, history, and transactions...');
@@ -198,7 +191,6 @@ async function main() {
     console.error('❌ Cleanup failed:', error);
   } finally {
     await prisma.$disconnect();
-    await pool.end();
   }
 }
 
